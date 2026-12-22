@@ -1,9 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Spaces</title>
 <script>
-/* MULTIPLAYER ON GITHUB: paste your Supabase Project URL and anon (publishable) key between the quotes below.
-   Leave them empty and the game still works, just without other players. Never put the service_role / secret key here. */
-window.SPACES_SUPABASE={url:'',key:''};
+/* MULTIPLAYER: your Supabase project (the anon / publishable key is meant to be public). Never put the service_role / secret key here. */
+window.SPACES_SUPABASE={url:'https://mvwbgzoyyvgrxyssolmu.supabase.co',key:'sb_publishable_cal8JAPh5cw1psN_HKHHSQ_YEPOc7RO'};
 </script>
 <meta name="claude:search" content="Spaces is a VR and phone exploring game where you play an ape dropped into a random endless place. One is a backrooms-style office with white walls, white carpet and humming ceiling lights; others are flooded white tile pools with deep rooms you can swim down into a dark parking garage, a white grid high above the clouds, and endless grass hills. Walk, climb and swing through rooms that never end, and find a green EXIT door to land in another space.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -3614,7 +3613,7 @@ function netApply(a,w,k){if(!Array.isArray(w)||w.length!==8+NETBONES.length*8+8|
 const SUPA=window.SPACES_SUPABASE||{url:'',key:''}; // set at the very top of index.html
 NET.id=Math.random().toString(36).slice(2,10);NET.heard=new Map(); // peer -> {s: their latest state, t: when}
 async function netStart(){{const d=document.createElement('div');d.id='mnet';d.style.cssText='position:fixed;left:12px;top:10px;z-index:30;color:#fff;font:15px PixelGame,monospace;text-shadow:0 1px 3px #000;pointer-events:none';document.body.appendChild(d);}
-  if(SUPA.url&&SUPA.key){try{await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});
+  if(SUPA.url&&SUPA.key){try{await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});
     NET.supa=window.supabase.createClient(SUPA.url,SUPA.key,{realtime:{params:{eventsPerSecond:20}}});NET.kind='supa';netChannel();}catch(e){console.warn('multiplayer off',e);}return;}
   let room=null;try{room=await window.claude?.use?.('room');}catch(e){}if(!room)return;NET.room=room;NET.kind='room';
   room.onPeers(ch=>{NET.peers=ch.peers;},()=>{NET.room=null;netClear();});}
