@@ -33,6 +33,7 @@ canvas{display:block;position:fixed;inset:0}
 <script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/FBXLoader.js"></script>
 <script>
+var NETT={p:null,q:null,mute:false,rec:null,later:[],hit:null};
 const T=THREE,V=(x,y,z)=>new T.Vector3(x,y,z);
 const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.75));R.setSize(innerWidth,innerHeight);R.xr.enabled=true;document.body.prepend(R.domElement);
 const scene=new T.Scene();
@@ -88,7 +89,7 @@ const hands=[0,1].map(i=>{
 hands.forEach(h=>rig.add(h.c));
 
 const vel=V(0,0,0);let turned=false;
-const head=()=>{rig.updateMatrixWorld();return cam.position.clone().applyMatrix4(rig.matrixWorld);};
+const head=()=>{if(NETT.p)return NETT.p.clone();rig.updateMatrixWorld();return cam.position.clone().applyMatrix4(rig.matrixWorld);};
 
 /* Movement ported from Another Axiom's GorillaLocomotion (Player.cs)
 MIT License
@@ -302,7 +303,7 @@ function spin(a,soft){
 // player avatar: two-bone arm IK, finger curls, head triangles removed
 let avatar=null,bodyYaw=null;
 const rigs={},X=(v,q)=>v.clone().applyQuaternion(q);
-const wp=o=>o.getWorldPosition(V()),wq=o=>o.getWorldQuaternion(new T.Quaternion());
+const wp=o=>o.getWorldPosition(V()),wq=o=>o===cam&&NETT.q?NETT.q.clone():o.getWorldQuaternion(new T.Quaternion());
 const basis=(f,t)=>{f=f.clone().normalize();t=t.clone().addScaledVector(f,-t.dot(f)).normalize();
   return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(f,t,f.clone().cross(t)));};
 function setWorld(b,q){b.quaternion.copy(wq(b.parent).invert().multiply(q));b.updateMatrixWorld(true);}
@@ -1581,7 +1582,7 @@ function ensureAudio(){ // browsers only allow sound after a tap
 }
 function roomSound(){if(!AC||!SPACE)return;ECHO.gain.value=SPACE.echo;if(BIG)BIG.gain.value=(SPACE.big||0)*.55;}
 function humUpdate(at){if(HUM)HUM.gain.setTargetAtTime(SPACE.hum*(.35+.65*Math.min(1,litAt(at.x,at.z))),AC.currentTime,.5);} // quieter under lamps that are out
-function playClip(k,vol=1,rate=1){const l=SFX[k];if(!AC||!l||!l.length)return;const s=AC.createBufferSource(),g=AC.createGain();let i=Math.floor(Math.random()*l.length);if(i===l.last)i=(i+1)%l.length;l.last=i;s.buffer=l[i];s.playbackRate.value=rate;g.gain.value=vol;s.connect(g);g.connect(MIX);s.start();}
+function playClip(k,vol=1,rate=1){if(NETT.mute)return;const l=SFX[k];if(!AC||!l||!l.length)return;const s=AC.createBufferSource(),g=AC.createGain();let i=Math.floor(Math.random()*l.length);if(i===l.last)i=(i+1)%l.length;l.last=i;s.buffer=l[i];s.playbackRate.value=rate;g.gain.value=vol;s.connect(g);g.connect(MIX);s.start();}
 function touching(p){let best=null,near=1e9;for(const b of boxes){const d=b.distanceToPoint(p);if(d<=near){near=d;best=b;}}return best&&SURFACE[best.kind];}
 function tapSound(h){if(!h.last)return;const s=touching(h.last);if(s)noise_(h.last,(2+average.length()*3.4)*(s.n==='p_clink'?1.7:1));if(s)playClip(s.n,Math.min(1,.35+average.length()*.12)*s.vol,s.rate*(.92+Math.random()*.16));}
 function thud(v,at,low){if(SPACE.water&&at&&at.y<SPACE.water&&at.y>-.4){const big=v>3;if(big)SPLASH.bigT=CLOCK;splash(at,v/3.4,big);return;} // stepping or landing in the water
@@ -1940,6 +1941,7 @@ function wingMake(side){ // built as the right wing (outwards is +x, the front e
 function eyeReset(){const E=EYE;E.charges=0;E.p.set(-22,34,-40);E.v.set(0,0,0);E.turn=rnd()*6.28;E.g.visible=!!SPACE.sky;E.rage=0;E.mode='watch';E.t=0;E.calm=9;E.blind=0;E.tuck=0;E.eyed=0;E.lid=.9;E.bumpT=3;E.wob=0;smashClear();}
 function eyeClear(from,to){const d=to.clone().sub(from),L=d.length();if(L<.5)return true;const h=cast(from,.12,d.divideScalar(L),L);return!h||h.distance>L-.6;}
 function eyeHit(you){ // it slams into you and you go flying, toward the nearest drop
+  if(NETT.p){NETT.hit='eye';return;}
   const E=EYE,a0=Math.atan2(E.dir.x,E.dir.z);let a=a0;for(const o of[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.2,-2.2,3.1]){let open=true;for(const r of[2.6,3.6])if(cast(V(you.x+Math.sin(a0+o)*r,you.y,you.z+Math.cos(a0+o)*r),.2,V(0,-1,0),3.5))open=false;if(open){a=a0+o;break;}}
   const k=R.xr.isPresenting?6.5:9.5;vel.set(Math.sin(a)*k,R.xr.isPresenting?3.4:4.6,Math.cos(a)*k);MOBILE.ground=false;MOBILE.coyote=0;MOBILE.climb=false;MOBILE.wallT=0;MOBILE.knock=.75;hands.forEach(h=>{h.was=h.hit=false;});history.length=0;average.set(0,0,0);
   playClip('smash',1.1,.95+Math.random()*.1);playClip('p_hit',.7,.8);skySmash(V(you.x,you.y-.8,you.z),.75,E.v.clone());navigator.vibrate?.([70,30,60]);hands.forEach(h=>buzzH(h,1,220));}
@@ -2097,6 +2099,7 @@ function noise_(at,loud){const W=WORK;if(!SPACE||HERE!=='office'||!W.g.visible||
   if(CLOCK-(W.roared||-99)>9){W.mode='alert';W.t=0;W.goal=to;}else workGo('hunt',to);} // ...he roars, and then he runs
 const workSound=(k,vol,rate)=>soundAt(WORK,k,vol,rate); // his sounds come from where he is
 function soundAt(W,k,vol,rate){
+  if(NETT.rec&&NETT.rec.length<40)NETT.rec.push([r3(W.p.x),r3(W.p.y),r3(W.p.z),k,r3(vol||1),r3(rate||1)]);if(NETT.p){NETT.later.push([{p:W.p.clone()},k,vol,rate]);return;}
   const y=R.xr.isPresenting?head():MCAM.position,d=Math.hypot(W.p.x-y.x,W.p.z-y.z),l=SFX[k];if(!AC||!l||!l.length||d>30)return;
   const s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter(),q=R.xr.isPresenting?wq(cam):MCAM.quaternion,side=X(V(1,0,0),q);
   s.buffer=l[Math.floor(Math.random()*l.length)];s.playbackRate.value=rate*(.95+Math.random()*.1);g.gain.value=vol*Math.min(1,3.2/(1+d*.55));f.type='lowpass';f.frequency.value=Math.max(500,9000-d*420);s.connect(f);f.connect(g);
@@ -3577,7 +3580,7 @@ function mobileUpdate(dt){
 const NET={room:null,inst:'',next:null,nextName:null,peers:[],apes:new Map(),sent:0,last:'',tag:null};
 // a short code from a string: two 32-bit hashes, written in base 36
 function netHash(s){let a=2166136261,b=5381;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619)>>>0;b=(Math.imul(b,33)+c)>>>0;}return a.toString(36)+b.toString(36);}
-const netPool=()=>NAMES.filter(n=>n!==HERE&&SPACES[n]&&!SPACES[n].off);
+const netPool=()=>NAMES.filter(n=>n!==HERE&&SPACES[n]);
 function netPick(code){const p=netPool();return p[parseInt(code.slice(0,6),36)%p.length];}
 // where you go next: the same answer for every ape in this copy that leaves the same way
 function nextSpace(tag){const code=netHash(NET.inst+':'+(tag||'dead'));NET.next=code;NET.nextName=netPick(code);return NET.nextName;}
@@ -3616,11 +3619,12 @@ async function netStart(){{const d=document.createElement('div');d.id='mnet';d.s
   if(SUPA.url&&SUPA.key){try{await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});
     NET.supa=window.supabase.createClient(SUPA.url,SUPA.key,{realtime:{params:{eventsPerSecond:20}}});NET.kind='supa';netChannel();}catch(e){console.warn('multiplayer off',e);}return;}
   let room=null;try{room=await window.claude?.use?.('room');}catch(e){}if(!room)return;NET.room=room;NET.kind='room';
-  room.onPeers(ch=>{NET.peers=ch.peers;},()=>{NET.room=null;netClear();});}
+  room.onPeers(ch=>{NET.peers=ch.peers;},()=>{NET.room=null;netClear();});
+  try{NET.mroom=await room.join('monsters');NET.mroom.onPeers(ch=>{for(const p of ch.peers){if(p.sameTab)continue;const s=p.presence||{};if(s.m)netHear(s.m.i===NET.inst?s.m:null,null);if(s.k)netHear(null,s.k);}});}catch(e){}}
 // Supabase: one channel per copy of a space, so you only hear the apes you can see
 function netChannel(){if(!NET.supa)return;const want='spaces-'+NET.inst;if(NET.chName===want)return;if(NET.ch){NET.supa.removeChannel(NET.ch);NET.ch=null;}NET.chName=want;NET.heard.clear();
   const ch=NET.supa.channel(want,{config:{broadcast:{self:false}}});ch.on('broadcast',{event:'p'},m=>{const d=m.payload;if(!d||typeof d.id!=='string'||d.id.length>16)return;if(d.a===null)NET.heard.delete(d.id);else NET.heard.set(d.id,{s:d,t:performance.now()});});
-  ch.subscribe();NET.ch=ch;}
+  ch.on('broadcast',{event:'m'},x=>netHear(x.payload,null));ch.on('broadcast',{event:'k'},x=>netHear(null,x.payload));ch.subscribe();NET.ch=ch;}
 function netSend(st){if(NET.kind==='room')NET.room.presence(st).catch(()=>{});else if(NET.kind==='supa'&&NET.ch)NET.ch.send({type:'broadcast',event:'p',payload:Object.assign({id:NET.id},st)}).catch(()=>{});}
 function netOthers(){ // everyone else, as [id, state]
   if(NET.kind==='room')return NET.peers.filter(p=>p.kind==='viewer'&&!p.sameTab).map(p=>[p.peer,p.presence||{}]);
@@ -3628,7 +3632,7 @@ function netOthers(){ // everyone else, as [id, state]
 function netUpdate(dt){if(!NET.kind||!netReady())return;if(NET.kind==='supa')netChannel();
   const playing=MOBILE.on||R.xr.isPresenting;
   // send yours ~12 times a second, only while you're actually in the game
-  NET.sent+=dt;if(NET.sent>.083){NET.sent=0;netSend({i:NET.inst,s:HERE,a:playing&&!KILL.on?netPose():null});}
+  NET.sent+=dt;if(NET.sent>.083){NET.sent=0;{const on=playing&&!KILL.on,hp=head(),hq=R.xr.isPresenting?wq(cam):MCAM.quaternion;netSend({i:NET.inst,s:HERE,a:on?netPose():null,h:on?[r3(hp.x),r3(hp.y),r3(hp.z),r3(hq.x),r3(hq.y),r3(hq.z),r3(hq.w)]:null});}}
   // draw everyone else who's in this same copy
   const here=new Set(),list=netOthers().sort((x,y)=>x[0]<y[0]?-1:1);
   list.forEach(([id,s],n)=>{if(s.i!==NET.inst||s.s!==HERE||!Array.isArray(s.a))return;here.add(id);let a=NET.apes.get(id);
@@ -3636,6 +3640,68 @@ function netUpdate(dt){if(!NET.kind||!netReady())return;if(NET.kind==='supa')net
     netLabel(a,'Monkey '+(n+2));const hb=a.bones[NETBONES.indexOf('Head')];if(hb){a.g.updateMatrixWorld(true);a.tag.position.copy(wp(hb)).add(V(0,.42,0));}});
   for(const[k,a]of NET.apes)if(!here.has(k)){scene.remove(a.g);scene.remove(a.tag);NET.apes.delete(k);}
   const el=document.getElementById('mnet');if(el){const c=NET.apes.size;el.textContent=c?(c===1?'1 other ape here':c+' other apes here'):'';}}
+
+/* ===== MONSTERS, SHARED: in each copy of a space one ape's game (the "host": the lowest id among the apes playing there)
+   runs the monster for real. It goes after whichever ape is nearest, not just its own player. Everyone else's game just
+   copies it: where it is, how every joint is turned, what it's doing, and the sounds it makes, about 10 times a second.
+   When it catches someone else, the host tells that ape's game, and that game plays the whole kill on its own screen.
+   If the host leaves, the next ape takes over from exactly where the monster was. ===== */
+const MON={
+  office:{s:()=>WORK,roots:()=>[WORK.g,WORK.sh],up:dt=>workUpdate(dt),reset:()=>workReset()},
+  garage:{s:()=>BOT,roots:()=>[BOT.g,BOT.sh,BOT.halo],up:dt=>botUpdate(dt),reset:()=>botReset(),
+    get:()=>[...BOT.lit,BOT.halo.material.opacity],set:x=>{for(let i=0;i<3;i++)BOT.lit[i]=x[i];U_BOT.on.value.set(x[0],x[1],x[2]);BOT.halo.material.opacity=x[3];}},
+  sky:{s:()=>EYE,roots:()=>[EYE.g],meshes:true,up:dt=>eyeUpdate(dt),reset:()=>eyeReset(),get:()=>[EU.open.value,EU.wide.value,EU.rage.value],set:x=>{EU.open.value=x[0];EU.wide.value=x[1];EU.rage.value=x[2];}},
+  pools:{s:()=>SPI,roots:()=>[SPI.b[0].parent,SPI.g,SPI.sh],up:dt=>spiUpdate(dt),reset:()=>spiReset(),at:()=>SPI.c},
+  school:{s:()=>KID,roots:()=>[KID.g,KID.sh,KID.box,KID.box2],up:dt=>kidUpdate(dt),reset:()=>kidReset()},
+  cave:{s:()=>GRIN,roots:()=>[GRIN.g],up:dt=>grinUpdate(dt),reset:()=>grinReset()},
+  hills:{s:()=>MEAT,roots:()=>[MEAT.g,MEAT.sh],up:dt=>meatUpdate(dt),reset:()=>meatReset()}};
+const MONSKIP=new Set(['g','b','S','path','rest','trail','legs','wings','src','gain','sh','halo','box','box2','ball','goal','pan','roar','step','gate','q']);
+function monNodes(d){if(d.nodes)return d.nodes;const n=[];for(const r of d.roots()){if(!r)continue;n.push([r,1]);r.traverse(o=>{if(o!==r&&(d.meshes||!(o.isMesh||o.isSprite||o.isPoints)))n.push([o,0]);});}d.nodes=n;return n;}
+function monPack(d){const S=d.s(),st={};for(const k in S){if(MONSKIP.has(k))continue;const v=S[k];
+    if(typeof v==='number'){if(isFinite(v))st[k]=r3(v);}else if(typeof v==='string'&&v.length<24||typeof v==='boolean')st[k]=v;else if(v&&v.isVector3)st[k]=[r3(v.x),r3(v.y),r3(v.z)];}
+  const n=[];for(const[o,root]of monNodes(d)){if(root)n.push(o.visible?1:0);n.push(r3(o.position.x),r3(o.position.y),r3(o.position.z),r3(o.quaternion.x),r3(o.quaternion.y),r3(o.quaternion.z),r3(o.quaternion.w));}
+  return{st,n,x:d.get?d.get().map(r3):null};}
+function monApply(d,m,k){const S=d.s();if(m.st&&typeof m.st==='object')for(const key in m.st){if(MONSKIP.has(key)||!(key in S))continue;const v=m.st[key],o=S[key];
+    if(typeof o==='number'&&typeof v==='number')S[key]=v;else if(typeof o==='string'&&typeof v==='string')S[key]=v;else if(typeof o==='boolean'&&typeof v==='boolean')S[key]=v;
+    else if(o&&o.isVector3&&Array.isArray(v)&&v.length===3)o.lerp(V(v[0],v[1],v[2]),key==='p'||key==='c'?k:1);}
+  const n=m.n;if(!Array.isArray(n))return;let i=0;const Q=new T.Quaternion();
+  for(const[o,root]of monNodes(d)){if(root){o.visible=!!n[i++];}if(i+7>n.length)return;o.position.lerp(V(n[i],n[i+1],n[i+2]),k);o.quaternion.slerp(Q.set(n[i+3],n[i+4],n[i+5],n[i+6]).normalize(),k);i+=7;}
+  if(d.set&&Array.isArray(m.x))d.set(m.x);}
+// who's in this copy and playing, with where their head is and which way they look
+function monPlayers(){const out=[];const playing=MOBILE.on||R.xr.isPresenting;
+  if(playing&&!KILL.on)out.push({id:netMe(),me:true,p:head(),q:R.xr.isPresenting?wq(cam):MCAM.quaternion.clone()});
+  for(const[id,s]of netOthers()){if(s.i!==NET.inst||s.s!==HERE||!Array.isArray(s.a)||!Array.isArray(s.h)||s.h.length!==7||s.h.some(v=>typeof v!=='number'||!isFinite(v)))continue;
+    out.push({id,me:false,p:V(s.h[0],s.h[1],s.h[2]),q:new T.Quaternion(s.h[3],s.h[4],s.h[5],s.h[6]).normalize()});}return out;}
+function netMe(){if(NET.kind==='room'){const p=NET.peers.find(p=>p.isMe&&p.sameTab);return p?p.peer:'~';}return NET.id;}
+NET.mon={msg:null,at:0,sent:0,sounds:[],killN:0,seenKill:new Set()};
+// run one space's monster: for real if we're the host (or alone), as a copy otherwise
+function monUp(space,dt){const d=MON[space];if(!d)return;if(HERE!==space||!NET.kind){d.up(dt);return;}
+  const M=NET.mon,players=monPlayers(),ids=players.map(p=>p.id).concat(KILL.on?[netMe()]:[]).sort(),host=ids[0];
+  const live=M.msg&&performance.now()-M.at<1500&&M.msg.i===NET.inst&&M.msg.m===HERE;
+  if(KILL.on||!host||host===netMe()||!live&&!players.some(p=>!p.me)){ // the monster is ours to run
+    if(KILL.on||players.length<2){NETT.rec=M.sounds;d.up(dt);NETT.rec=null;}
+    else{const S=d.s(),at=(d.at?d.at():S.p)||V();let best=null,bd=1e9;for(const p of players){const dd=Math.hypot(p.p.x-at.x,p.p.z-at.z);if(dd<bd){bd=dd;best=p;}}
+      if(best.me){NETT.rec=M.sounds;d.up(dt);NETT.rec=null;}
+      else{ // it's after someone else: for this step, "you" means them
+        const mp=MCAM.position.clone(),mq=MCAM.quaternion.clone(),was=KILL.on;NETT.p=best.p;NETT.q=best.q;NETT.mute=true;NETT.rec=M.sounds;NETT.later=[];MCAM.position.copy(best.p);MCAM.quaternion.copy(best.q);MCAM.updateMatrixWorld(true);
+        try{d.up(dt);}finally{MCAM.position.copy(mp);MCAM.quaternion.copy(mq);MCAM.updateMatrixWorld(true);NETT.p=NETT.q=null;NETT.mute=false;NETT.rec=null;}
+        for(const s of NETT.later)soundAt(...s);NETT.later=[];
+        let who=null;if(!was&&KILL.on){who=KILL.who;KILL.on=false;KILL.k=0;MOBILE.camD=null;}if(NETT.hit){who=NETT.hit;NETT.hit=null;}
+        if(who){if(who!=='eye')d.reset();netKill(best.id,who);}}}
+    M.sent+=dt;if(M.sent>.1&&players.length>1){M.sent=0;const pk=monPack(d);netMonSend(Object.assign({i:NET.inst,m:HERE,snd:M.sounds.splice(0,12)},pk));}else if(players.length<2)M.sounds.length=0;}
+  else{ // someone else runs it: copy theirs
+    if(live){monApply(d,M.msg,1-Math.exp(-12*dt));}
+    if(M.msg&&M.msg.snd&&M.msg.snd.length){for(const s of M.msg.snd)if(Array.isArray(s)&&s.length===6&&typeof s[3]==='string'&&SFX[s[3]])soundAt({p:V(s[0],s[1],s[2])},s[3],+s[4]||1,+s[5]||1);M.msg.snd=null;}}}
+function netMonSend(m){if(NET.kind==='supa'&&NET.ch)NET.ch.send({type:'broadcast',event:'m',payload:m}).catch(()=>{});else if(NET.kind==='room'&&NET.mroom)NET.mroom.presence({m}).catch(()=>{});}
+function netKill(to,who){if(NET.kind==='supa'&&NET.ch)NET.ch.send({type:'broadcast',event:'k',payload:{to,who,n:Math.random()}}).catch(()=>{});else if(NET.kind==='room'&&NET.mroom)NET.mroom.presence({k:{to,who,n:Math.random()}}).catch(()=>{});}
+// the host says a monster got you: it plays out here, on your own screen
+function netGotMe(who){if(KILL.on||TRIP.t>=0)return;const y=head();
+  if(who==='eye'){eyeHit(y);return;}
+  const W=who==='work'?WORK:who==='bot'?BOT:who==='spider'?SPI:who==='kid'?KID:null,at=W?(W.c&&who==='spider'?W.c:W.p):null,dx=at?y.x-at.x:0,dz=at?y.z-at.z:1;
+  if(who==='work'||who==='bot'||who==='spider')killStart(dx,dz,who);else if(who==='kid')kidCatch(dx,dz);else if(who==='grin')grinCatch();else if(who==='meat')meatCatch();}
+function netHear(m,k){ // monster copies and kill notices arriving
+  if(m&&typeof m==='object'){NET.mon.msg=m;NET.mon.at=performance.now();}
+  if(k&&typeof k==='object'&&k.to===netMe()&&typeof k.who==='string'&&!NET.mon.seenKill.has(k.n)){NET.mon.seenKill.add(k.n);netGotMe(k.who);}}
 
 /* ===== start ===== */
 const whiteOut=()=>!KILL.k&&(TRIP.white||TRIP.stream||FALL.k>TRIP.k); // the sky fades to white, doors fade to black
@@ -3670,7 +3736,7 @@ function tick(dt){
   else if(R.xr.isPresenting){turn(dt);move(dt);pose(dt);tripUpdate(dt);}
   else if(MOBILE.on){if(!MOBILE.climb)MOBILE.face=MOBILE.cy;mobileUpdate(dt);if(!MOBILE.climb)MOBILE.face=MOBILE.cy;pose(dt);tripUpdate(dt);mobileCam(dt);} // your body always faces where you look
   else{MOBILE.cy+=dt*.05;MCAM.position.set(SPACE.open?0:C/2,1.5+(SPACE.hills?hillAt(0,0):0),SPACE.open?0:C/2);MCAM.rotation.set(0,MOBILE.cy,0,'YXZ');MCAM.updateMatrixWorld(true);} // before you start: a slow look around
-  netUpdate(dt);blink(dt);const at=R.xr.isPresenting||MOBILE.on?head():MCAM.position;worldUpdate(at);humUpdate(at);exitHum(at);swimUpdate(dt);drainStir(dt);splashUpdate(dt);skyUpdate(dt);eyeUpdate(dt);smashUpdate(dt);workUpdate(dt);botUpdate(dt);spiUpdate(dt);schoolUpdate(dt);kidUpdate(dt);vhsUpdate(dt);trainUpdate(dt);arriveUpdate();meatUpdate(dt);caveUpdate(dt);pipesUpdate(dt);grinUpdate(dt);vrHud();ghostUpdate(dt);if(!KILL.on)KILL.k=Math.max(0,KILL.k-dt/1.2);
+  netUpdate(dt);blink(dt);const at=R.xr.isPresenting||MOBILE.on?head():MCAM.position;worldUpdate(at);humUpdate(at);exitHum(at);swimUpdate(dt);drainStir(dt);splashUpdate(dt);skyUpdate(dt);monUp('sky',dt);smashUpdate(dt);monUp('office',dt);monUp('garage',dt);monUp('pools',dt);schoolUpdate(dt);monUp('school',dt);vhsUpdate(dt);trainUpdate(dt);arriveUpdate();monUp('hills',dt);caveUpdate(dt);pipesUpdate(dt);monUp('cave',dt);vrHud();ghostUpdate(dt);if(!KILL.on)KILL.k=Math.max(0,KILL.k-dt/1.2);
 }
 R.setAnimationLoop(t=>{const real=(t-prev)/1000,dt=Math.min(real,1/24)||0;prev=t;sharpUpdate(real);tick(dt);draw();});
 hands.forEach(h=>{h.c.addEventListener('connected',e=>h.src=e.data);h.c.addEventListener('disconnected',()=>h.src=null);});
