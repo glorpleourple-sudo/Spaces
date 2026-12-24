@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Spaces</title>
 <script>/* MULTIPLAYER: Supabase project for GitHub Pages. The publishable key is meant to be public. */window.SPACES_SUPABASE={url:'https://mvwbgzoyyvgrxyssolmu.supabase.co',key:'sb_publishable_cal8JAPh5cw1psN_HKHHSQ_YEPOc7RO'};</script>
-<meta name="spaces-build" content="29969052">
+<meta name="spaces-build" content="29969070">
 <meta name="claude:search" content="Spaces is a VR and phone exploring game where you play an ape dropped into a random endless place. One is a backrooms-style office with white walls, white carpet and humming ceiling lights; others are flooded white tile pools with deep rooms you can swim down into a dark parking garage, a white grid high above the clouds, and endless grass hills. Walk, climb and swing through rooms that never end, pick up what you find, and find a green EXIT door to land in another space.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>
@@ -1536,7 +1536,7 @@ const BAG={left:null};function nextSpaceOld(){let left=BAG.left;if(!left){try{le
   left=(left||[]).filter(n=>NAMES.includes(n)&&n!==HERE);if(!left.length)left=NAMES.filter(n=>n!==HERE);const pick=left[Math.floor(rnd()*left.length)];BAG.left=left.filter(n=>n!==pick);try{localStorage.setItem('spaces-bag',JSON.stringify(BAG.left));}catch(e){}return pick;}
 // going through an exit: a slow fade to black, then the new space
 const TRIP={t:-1,k:0,next:'',stream:false,white:false};
-function tripUpdate(dt){
+function tripUpdate(dt){if(TRIP.pt&&TRIP.t>=0)return ptTrip(dt);
   if(TRIP.t<0){if(exitLocked()){exitRattle(dt);return;}const hd=head();for(const x of NEAR_EXITS){const d=hd.clone().sub(x.p),f=d.dot(x.n);if(f>0&&f<(SPACE.stairs?.44:.75)&&Math.hypot(d.x-x.n.x*f,d.z-x.n.z*f)<.6){TRIP.next=nextSpace('door'+Math.round(x.p.x)+'_'+Math.round(x.p.z));TRIP.t=0;TRIP.white=TRIP.stream=false;playClip('wood',.7,.6);break;}}return;}
   const b=TRIP.t;TRIP.t+=dt;TRIP.k=TRIP.t<.7?TRIP.t/.7:TRIP.t<1.1?1:Math.max(0,1-(TRIP.t-1.1)/.9);
   if(b<.9&&TRIP.t>=.9){const s=TRIP.stream;TRIP.stream=false;spaceSet(TRIP.next,s);shrineOut();TRIP.white=s;}if(TRIP.t>2)TRIP.t=-1;
@@ -6482,7 +6482,7 @@ function mobileUpdate(dt){
    Dying, falling or getting carried off works the same way, so the dead all wake up together.
    Each ape sends its body (where it is, how every bone is turned) about 15 times a second;
    everyone else draws a copy of your ape doing the same. Monsters are still each player's own. ===== */
-const BUILD=29969052;
+const BUILD=29969070;
 const NET={room:null,inst:'',next:null,nextName:null,peers:[],apes:new Map(),sent:0,last:'',tag:null};
 // a short code from a string: two 32-bit hashes, written in base 36
 function netHash(s){let a=2166136261,b=5381;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619)>>>0;b=(Math.imul(b,33)+c)>>>0;}return a.toString(36)+b.toString(36);}
@@ -9500,16 +9500,16 @@ const charHear=s=>Array.isArray(s.ch)&&s.ch.length===2&&s.ch.every(Number.isInte
 /* ---- a way through. A carved arch, with somewhere else in it ---- */
 // a look at where it goes. The picture hangs a little way back behind the opening, and what's across the opening is more like water than glass
 const PTX=new Map(),ptTex=n=>{let t=PTX.get(n);if(!t&&PORTPIC[n]){t=new T.Texture();t.minFilter=t.magFilter=T.LinearFilter;t.generateMipmaps=false;const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;t.ok=true;};im.src=PORTPIC[n];PTX.set(n,t);}return t;};
-const RMPM=(a,b)=>new T.ShaderMaterial({side:T.DoubleSide,extensions:{derivatives:true},uniforms:{wood:RMU.wood,time:U.time,a:{value:new T.Vector3(...a)},b:{value:new T.Vector3(...b)},k:{value:1},p0:{value:null},p1:{value:null},h0:{value:0},h1:{value:0},mx:{value:1}},vertexShader:'varying vec2 p;varying vec3 e;void main(){p=position.xy;vec4 w=modelMatrix*vec4(position,1.);e=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz-position;gl_Position=projectionMatrix*viewMatrix*w;}',
- fragmentShader:`uniform sampler2D wood,p0,p1;uniform float time,k,h0,h1,mx;uniform vec3 a,b;varying vec2 p;varying vec3 e;
+const RMPM=(a,b)=>new T.ShaderMaterial({side:T.DoubleSide,extensions:{derivatives:true},uniforms:{wood:RMU.wood,time:U.time,a:{value:new T.Vector3(...a)},b:{value:new T.Vector3(...b)},k:{value:1},p0:{value:null},p1:{value:null},h0:{value:0},h1:{value:0},mx:{value:1},tp:{value:V(0,0,0)}},vertexShader:'varying vec2 p;varying vec3 e;void main(){p=position.xy;vec4 w=modelMatrix*vec4(position,1.);e=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz-position;gl_Position=projectionMatrix*viewMatrix*w;}',
+ fragmentShader:`uniform sampler2D wood,p0,p1;uniform float time,k,h0,h1,mx;uniform vec3 a,b,tp;varying vec2 p;varying vec3 e;
   float N(vec2 q){return texture2D(wood,q).g;}
   // how high the surface is: rings coming out of the middle, and slow swells running through each other
   float H(vec2 q){float r=length(q*vec2(1.,.86)),w=sin(r*13.-time*3.1)*.42*exp(-r*.55);w+=sin(q.x*5.1+q.y*3.3+time*1.7)*.34+sin(q.x*-3.7+q.y*6.1-time*1.35)*.30+sin(q.y*9.7+q.x*2.3+time*2.3)*.13;
-   if(mx<1.){float d=r-mx*2.1;w+=3.2*exp(-d*d*26.)*(1.-mx);}return w;}
+   if(mx<1.){float d=r-mx*2.1;w+=3.2*exp(-d*d*26.)*(1.-mx);}if(tp.z>.004){float d=length(q-tp.xy);w=w*(1.-.5*tp.z)+sin(d*15.-time*9.)*.62*smoothstep(.0,.16,d)*exp(-d*1.7)*tp.z;}return w;}
   void main(){vec3 E=normalize(e);vec2 c0=p-vec2(0.,1.30);float d=p.y<1.7?.98-abs(p.x):.98-length(p-vec2(0.,1.7));d=min(d,p.y+.10);float t=.02,h=H(c0);vec2 g=vec2(H(c0+vec2(t,0.))-h,H(c0+vec2(0.,t))-h)/t;
    vec2 off=-E.xy/max(.35,abs(E.z))*.42*vec2(sign(E.z),1.);off=clamp(off,-.34,.34);vec2 q=vec2(p.x*sign(E.z),p.y)+off+g*.0095*(1.+2.*smoothstep(.45,.0,d));vec2 u=vec2(q.x/1.96,(q.y-1.34)/2.68)*.80+.5;u=clamp(u,.004,.996);
    // the ends of the rainbow bend a bit differently
-   vec2 s=g*.0013;vec3 A=h0>.5?vec3(texture2D(p0,u+s).r,texture2D(p0,u).g,texture2D(p0,u-s).b):a*.6,B=h1>.5?vec3(texture2D(p1,u+s).r,texture2D(p1,u).g,texture2D(p1,u-s).b):a*.6;
+   vec2 s=clamp(g*.0013,-.0055,.0055);vec3 A=h0>.5?vec3(texture2D(p0,u+s).r,texture2D(p0,u).g,texture2D(p0,u-s).b):a*.6,B=h1>.5?vec3(texture2D(p1,u+s).r,texture2D(p1,u).g,texture2D(p1,u-s).b):a*.6;
    float r=length(c0*vec2(1.,.86)),sw=smoothstep(mx*2.3,mx*2.3-.5,r+h*.05);vec3 c=mix(A,B,mx>=1.?1.:sw);
    vec3 n=normalize(vec3(-g*.11,1.)),V_=vec3(E.xy*vec2(sign(E.z),1.),abs(E.z));float sp=pow(max(0.,dot(n,normalize(normalize(vec3(-.35,.75,.6))+V_))),70.),fr=pow(1.-max(0.,dot(n,V_)),3.);
    c*=.93+.10*h;c+=(b*.5+.5)*sp*.34+b*fr*.22;
@@ -9523,7 +9523,7 @@ function rmPortal(B,x,z,ry,label,sub,a,b,go){const M=RT(x,0,z,0,ry,0),at=(...q)=
   const S=new T.Shape();S.moveTo(-.98,0);S.lineTo(.98,0);S.lineTo(.98,1.7);S.absarc(0,1.7,.98,0,Math.PI,false);S.lineTo(-.98,0);const m=new T.Mesh(new T.ShapeGeometry(S,40),RMPM(a,b));m.applyMatrix4(M);g.add(m);
   const p=rmCanvas(1024,300),q=new T.Mesh(new T.PlaneGeometry(1.86,.545),rmPic(p.t,{gain:1.5,self:.25}));q.applyMatrix4(at(0,3.62,.052));g.add(q);B.box(1.98,.64,.07,at(0,3.62,.01),{k:0,b:.03,tone:.75});for(const s of[-1,1])B.turn([[.012,0],[.012,1.2]],at(s*.75,3.92,.01),{k:3,n:8});
   const draw=(t1,t2)=>{const{x,t}=p;x.fillStyle='#7d5836';x.fillRect(0,0,1024,300);for(let i=0;i<260;i++){x.fillStyle=`rgba(${i%2?'40,20,8':'190,140,90'},.10)`;x.fillRect(0,Math.random()*300,1024,1+Math.random()*3);}x.textAlign='center';x.textBaseline='middle';const w=(s,y,z)=>{x.font='700 '+z+'px '+RFONT;while(x.measureText(s).width>960&&z>20)x.font='700 '+(z-=4)+'px '+RFONT;x.fillStyle='rgba(20,8,2,.85)';x.fillText(s,515,y+4);x.fillStyle='#f3dfb4';x.fillText(s,512,y);};w(t1,t2?112:150,t2?128:150);if(t2)w(t2,232,52);t.needsUpdate=true;};draw(label,sub);
-  const inv=M.clone().invert();RM.up.push(()=>{const h=(MOBILE.on||R.xr.isPresenting)?head():null;if(!h||TRIP.t>=0||KILL.on||RM.t<1.2)return;h.applyMatrix4(inv);if(Math.abs(h.x)<.95&&h.y<2.7&&Math.abs(h.z)<.34){go();TRIP.t=0;TRIP.white=TRIP.stream=false;playClip('p_swish',1.1,.45);playClip('wood',.5,.4);navigator.vibrate?.([40,30,90]);hands.forEach(q=>buzzH(q,.6,200));}});
+  const inv=M.clone().invert();RM.up.push(()=>{const h=(MOBILE.on||R.xr.isPresenting)?head():null;const tp=m.material.uniforms.tp.value;if(!h||TRIP.t>=0||KILL.on||RM.t<1.2){tp.z*=.9;return;}h.applyMatrix4(inv);const nr=Math.max(0,1-Math.hypot(Math.max(0,Math.abs(h.x)-.8),h.z)/1.7);tp.x+=(h.x-tp.x)*.2;tp.y+=(h.y-1.30-tp.y)*.2;tp.z+=(nr*nr*(3-2*nr)-tp.z)*.12;if(Math.abs(h.x)<.95&&h.y<2.7&&Math.abs(h.z)<.46){go();TRIP.t=0;TRIP.white=TRIP.stream=false;ptGo(a,b);}});
   for(const s of[-1,1])rmSolid(x+Math.cos(ry)*s*1.15,1.6,z-Math.sin(ry)*s*1.15,.42,3.2,.46,DRYWALL,ry);const c=V(x+Math.sin(ry)*.7,1.5,z+Math.cos(ry)*.7);const PU=m.material.uniforms,show=n=>{const t=ptTex(n);if(m.pn===n)return;PU.p0.value=PU.p1.value;PU.h0.value=PU.h1.value;PU.p1.value=t||null;PU.h1.value=0;PU.mx.value=m.pn?0:1;m.pn=n;};RM.up.push(dt=>{const t=PU.p1.value;if(t&&t.ok){if(!PU.h1.value)PU.h1.value=1;PU.mx.value=Math.min(1,PU.mx.value+dt/1.6);}});return{draw,c,m,show};}
 /* ---- the hall: logs, planks, a fire, and everybody who's playing ---- */
 function loBuild(){const g=RM.g,B=new RBuild(),W=6.5,L=9,H=3.4,TOP=6.3;
@@ -11023,6 +11023,44 @@ function shardAll(dt){const M=SHARD;if(!M.g)return;shScreen(dt);if(HERE!=='gem'|
   if(!M.okd){const pr=R.properties.get(M.mesh.material).currentProgram,gl=R.getContext();if(pr){if(!gl.getProgramParameter(pr.program,gl.LINK_STATUS)){console.warn('plain skin');M.mesh.material=new T.MeshPhongMaterial({color:0x1a1a1f,shininess:30});M.mesh.material.skinning=true;}M.okd=true;}}
   if(MOBILE.on&&!R.xr.isPresenting&&!KILL.on&&M.mode==='slash'&&M.t<.75){const y=head(),h=wp(M.S.head),v=h.clone().sub(y),a=Math.atan2(-v.x,-v.z),q=Math.hypot(v.x,v.z);if(q<3.4&&Math.abs(Math.atan2(Math.sin(a-MOBILE.cy),Math.cos(a-MOBILE.cy)))<1)MOBILE.cp+=(-Math.min(.75,Math.atan2(v.y,q)*.8)-MOBILE.cp)*(1-Math.exp(-7*dt));} // you look up at him
   if((MOBILE.on||R.xr.isPresenting)&&!KILL.on&&TRIP.t<0){const y=head(),dx=y.x-M.p.x,dz=y.z-M.p.z,q=Math.hypot(dx,dz);if(q<.62&&q>.01&&y.y-M.p.y<2){const k=(.62-q)*7;vel.x+=(dx/q*k-vel.x)*.35;vel.z+=(dz/q*k-vel.z)*.35;}}}
+/* ===== GOING THROUGH ONE. It closes over you like water, there's a long way through made out of the place you're going to, and then that place opens up in front of you ===== */
+const PTR={m:null,run:0,snd:false,ax:V(0,0,-1),sp:0,fov:68,was:false};
+{const g=new T.SphereGeometry(20,32,20),m=new T.Mesh(g,new T.ShaderMaterial({side:T.BackSide,transparent:true,depthTest:false,depthWrite:false,uniforms:{noise:{value:CLOUDPIC},time:U.time,pic:{value:null},hp:{value:0},a:{value:V()},b:{value:V()},ax:{value:V(0,0,-1)},rx:{value:V(1,0,0)},ux:{value:V(0,1,0)},run:{value:0},ri:{value:0},ho:{value:0},wn:{value:0},fl:{value:0},sp:{value:0}},
+  vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`uniform sampler2D noise,pic;uniform float time,hp,run,ri,ho,wn,fl,sp;uniform vec3 a,b,ax,rx,ux;varying vec3 d;float N(vec2 p){return texture2D(noise,p).r;}float h1(float x){return fract(sin(x*91.7+3.1)*4731.3);}
+   vec3 P(vec2 u){u=1.-abs(1.-mod(u,2.));return hp>.5?texture2D(pic,clamp(u,.01,.99)).rgb:mix(a,b,.5);}
+   float HH(vec2 e,float p){return N(e*.10+vec2(p*.11,p*.07))*.62+N(e*.23+vec2(-p*.13,p*.21)+.4)*.38;}
+   void main(){vec3 w=normalize(d);float x=dot(w,rx),y=dot(w,ux),z=dot(w,ax),rr=acos(clamp(z,-1.,1.)),an=atan(y,x);vec2 e=vec2(cos(an),sin(an));
+    float wb=((N(e*.07+time*.13)-.5)*.62+(N(e*.21-time*.17)-.5)*.16)*smoothstep(0.,1.1,ri),wh=((N(e*.08-time*.11)-.5)*.50+(N(e*.24+time*.15)-.5)*.13)*smoothstep(0.,1.2,ho);
+    float A=smoothstep(ri,ri-.05,rr+wb*smoothstep(3.1,1.8,ri)),H=ho>0.?smoothstep(ho-.035,ho+.035,rr+wh*smoothstep(3.0,1.6,ho)):1.;if(A*H<.004)discard;
+    // the way through
+    float s=-log(tan(max(rr,.012)*.5)),p=s+run,t=s*.42+run*.16;vec2 q=vec2(cos(an+t),sin(an+t));float h=HH(q,p),g=HH(q,p+.10)-h,g2=HH(vec2(cos(an+t+.09),sin(an+t+.09)),p)-h;
+    vec3 c=P(vec2(.5)+q*vec2(.30,.24)*(1.+.35*sin(p*1.1+h*5.))+vec2(g,g2)*.9);float l=dot(c,vec3(.3,.5,.2));c=mix(c,vec3(l),-.35);c=c*(.55+1.0*h)+mix(a,b,smoothstep(.3,.7,h))*.34;
+    float sh=clamp(.5+g*7.+g2*4.,0.,1.5);c*=.55+.75*sh;c+=(b*.6+.4)*pow(clamp(g*9.+g2*5.,0.,1.),3.)*.9;                                              // it's wet: light runs along the folds
+    float rg=pow(.5+.5*sin(p*4.2+h*5.),14.);c+=(b*.75+.25)*rg*(.35+.35*sp);
+    float k=an/6.28318*64.,id=floor(k),r=h1(id),f=fract(p*.30+r*9.),st=smoothstep(0.,.04,f)*smoothstep(.10+.42*sp,.03,f)*step(.55,r)*smoothstep(.5,.08,abs(fract(k)-.5));c+=(b*.4+.6)*st*sp*smoothstep(.10,.5,rr)*1.1;
+    c*=1.-.55*smoothstep(.55,.05,rr)*(1.-wn);c+=(b*.8+.35)*exp(-rr*(9.-4.*sp))*(1.1-.8*wn);
+    // the place itself, at the far end, getting nearer
+    if(wn>0.){float R=.07+1.25*wn*wn,ed=rr+(N(e*.12+time*.12)-.5)*.34*min(1.,R*1.1)+.0,in_=smoothstep(R,R-.05-.05*wn,ed);vec2 v=vec2(x,y)/max(.25,z)*(.62-.22*wn);v+=normalize(v+1e-4)*sin(rr*46.-time*13.)*.010*(1.-wn*.6)+vec2(g,g2)*.35;vec3 I=P(vec2(.5,.52)+v*vec2(.80,.58)/max(.30,.16+wn*.95));c=mix(c,I*1.06,in_);float q_=(ed-R+.03)/.045;c+=(b*.7+.5)*exp(-q_*q_)*(1.2-.5*wn);}
+    float o1=(rr+wb*smoothstep(3.1,1.8,ri)-ri)/.10;c+=(b*.8+.4)*exp(-o1*o1)*step(ri,3.2)*1.2;if(ho>0.){float o2=(rr+wh*smoothstep(3.0,1.6,ho)-ho)/.075;c+=(b*.7+.6)*exp(-o2*o2)*1.3;c+=b*exp(-max(0.,o2)*.5)*.25;}
+    float mxc=max(c.r,max(c.g,c.b));c=mix(vec3(dot(c,vec3(.3,.5,.2))),c,1.22-.22*wn);c*=1./(1.+max(0.,mxc-.80)*.80*(1.-.75*wn));c=mix(c,b*.62+.38,fl);gl_FragColor=vec4(c,A*H);}`}));
+  m.renderOrder=940;m.frustumCulled=false;m.visible=false;m.userData.own=true;g.userData.keep=m.material.userData.keep=true;scene.add(m);PTR.m=m;}
+/* what it sounds like: air being pulled past you, something low underneath, and a soft pop at the other end */
+function ptAir(t0,len,f0,f1,f2,v){if(!AC||!MIX)return;if(!PTR.nz){const n=AC.sampleRate*2,b=PTR.nz=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;}const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),t=AC.currentTime+t0;s.buffer=PTR.nz;s.loop=true;f.type='bandpass';f.Q.value=1.1;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+len*.6);f.frequency.exponentialRampToValueAtTime(f2,t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+len*.45);g.gain.exponentialRampToValueAtTime(.0001,t+len);s.connect(f);f.connect(g);g.connect(MIX);s.start(t);s.stop(t+len+.05);}
+function ptTone(t0,len,f0,f1,v,at=.02){if(!AC||!MIX)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+t0;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+Math.min(at,len*.6));g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g);g.connect(MIX);o.start(t);o.stop(t+len+.05);}
+function ptGo(a,b){const P=PTR,u=P.m.material.uniforms;TRIP.pt=true;TRIP.k=0;P.run=0;P.sp=0;P.last=0;P.bz=0;u.a.value.set(...a);u.b.value.set(...b);const t=ptTex(TRIP.next);u.pic.value=t||null;u.hp.value=t&&t.ok?1:0;P.tx=t;
+  playClip('p_swish',.9,.45);ptTone(0,.38,260,70,.30);ptAir(.05,1.9,180,1500,420,.16);ptTone(.1,1.8,58,92,.20,.7);navigator.vibrate?.([30,40,20,40,20,30,20,30,25]);hands.forEach(q=>buzzH(q,.7,160));}
+function ptTrip(dt){const P=PTR,b=TRIP.t,vr=R.xr.isPresenting;TRIP.t+=dt;const t=TRIP.t;P.sp=sm01((t-.10)/.7)*(1-sm01((t-1.35)/.7));P.run+=dt*(.9+3.6*P.sp)*(vr?.6:1);if(t<.92)vel.set(0,0,0);
+  if(b<.90&&t>=.90){TRIP.stream=TRIP.white=false;spaceSet(TRIP.next,false);shrineOut();TRIP.pt=true;}
+  if(t<1.6&&(P.bz-=dt)<0){P.bz=.11;hands.forEach(q=>buzzH(q,.15+.35*P.sp,70));}
+  if(b<1.72&&t>=1.72){ptTone(0,.26,420,110,.34);ptAir(0,.55,900,2600,500,.10);for(const[i,f]of[523,659,784].entries())ptTone(.02+i*.05,.9-i*.1,f,f,.045,.05);navigator.vibrate?.(55);hands.forEach(q=>buzzH(q,.8,120));}
+  if(t>2.5){TRIP.t=-1;TRIP.pt=false;}}
+// last thing every frame, once your eyes are where they're going to be
+function ptDraw(){const P=PTR,m=P.m,t=TRIP.t,vr=R.xr.isPresenting,on=!!TRIP.pt&&t>=0&&!KILL.on;m.visible=on;if(!on){TRIP.pt=false;if(P.was){P.was=false;MCAM.fov=P.fov;MCAM.updateProjectionMatrix();}return;}
+  const u=m.material.uniforms,p=vr?wp(cam):MCAM.position,q=vr?wq(cam):MCAM.quaternion,F=X(V(0,0,-1),q);if(!P.was){P.fov=MCAM.fov;P.ax.copy(F);}if(vr){if(P.ax.dot(F)<.5||t<1.0)P.ax.lerp(F,.10).normalize();}else P.ax.copy(F);const up=vr?V(0,1,0):X(V(0,1,0),q),rx=P.ax.clone().cross(up);if(rx.lengthSq()<1e-4)rx.set(1,0,0);rx.normalize();u.ax.value.copy(P.ax);u.rx.value.copy(rx);u.ux.value.copy(rx).cross(P.ax);
+  m.position.copy(p);m.updateMatrixWorld(true);if(P.tx&&P.tx.ok)u.hp.value=1;u.run.value=P.run;u.sp.value=P.sp;u.ri.value=.05+3.6*Math.pow(Math.min(1,t/.34),1.7);u.wn.value=sm01((t-.98)/.92);u.fl.value=.80*sm01((t-.70)/.18)*(1-sm01((t-.93)/.30));
+  const o=Math.max(0,(t-1.72)/.74);u.ho.value=o>0?3.5*Math.pow(Math.min(1,o),1.9)+.001:0;
+  if(!vr){const v=Math.max(0,t-1.72),k=t<1.72?sm01(t/.35)*.55+.45*P.sp:Math.exp(-5.2*v)*Math.cos(v*7.5)*1.05;MCAM.fov=P.fov+17*k;MCAM.updateProjectionMatrix();MCAM.rotateZ(.05*Math.sin(t*2.6)*P.sp);MCAM.updateMatrixWorld(true);}P.was=true;}
 /* ===== start ===== */
 const whiteOut=()=>!KILL.k&&(TRIP.white||TRIP.stream||FALL.k>TRIP.k); // the sky fades to white, doors fade to black
 // first person: you see through your ape's eyes, with only its arms and hands in view (like in VR)
@@ -11079,7 +11117,7 @@ function tick(dt){
   else if(MOBILE.on){if(!MOBILE.climb)MOBILE.face=MOBILE.cy;mobileUpdate(dt);if(RM.lock)RM.lock(dt);shopWall();if(!MOBILE.climb)MOBILE.face=MOBILE.cy;pose(dt);armsPost();tripUpdate(dt);mobileCam(dt);if(RM.cam)RM.cam(dt);} // your body always faces where you look
   else{MOBILE.cy+=dt*.05;if(SPACE.made){MCAM.position.set(0,HERE==='intro'?1.21:1.45,HERE==='intro'?.52:HERE==='lobby'?7.2:8);if(HERE==='intro')MOBILE.cy=0;}else if(SPACE.hell)MCAM.position.set(3.5,1.5,3.5);else if(SPACE.ship)MCAM.position.set(1.27,1.3,1.35);else if(SPACE.stairs)MCAM.position.set(0,.95,.75);else MCAM.position.set(SPACE.open?0:C/2,1.5+(SPACE.hills?hillAt(0,0):SPACE.gem?gemAt(C/2,C/2):SPACE.snow?snowAt(C/2,C/2):0),SPACE.open?0:C/2);MCAM.rotation.set(0,MOBILE.cy,0,'YXZ');MCAM.updateMatrixWorld(true);} // before you start: a slow look around
   armsAfter(dt);
-  netUpdate(dt);heartUpdate(dt);hpUpdate(dt);veinUpdate(dt);bloodUpdate(dt);blink(dt);const at=R.xr.isPresenting||MOBILE.on?head():MCAM.position;worldUpdate(at);bigUpdate(at);humUpdate(at);exitHum(at);swimUpdate(dt);oxyUpdate(dt);hallsUpdate(dt);stairUpdate(dt);shipUpdate(dt);hellUpdate(dt);bcUpdate(dt);rmUpdate(dt);pnlUpdate(dt);packUpdate(dt);rmQuiet();hatsUpdate();drainStir(dt);deepUpdate(dt);splashUpdate(dt);skyUpdate(dt);monUp('sky',dt);smashUpdate(dt);monUp('office',dt);monUp('garage',dt);monUp('deep',dt);goAll(dt);monUp('candy',dt);sweetAll(dt);gutsUpdate(dt);monUp('gem',dt);shardAll(dt);schoolUpdate(dt);monUp('school',dt);vhsUpdate(dt);trainUpdate(dt);arriveUpdate();monUp('hills',dt);monUp('halls',dt);mimAll(dt);caveUpdate(dt);firsUpdate(at);coldUpdate(dt);pipesUpdate(dt);monUp('cave',dt);snowUpdate(dt);monUp('snow',dt);monUp('psx',dt);psxUpdate(dt);tapeUpdate(dt);grabUpdate(dt);chalkUpdate(dt);penUpdate(dt);appleUpdate(dt);obUpdate(dt);inkUpdate(dt);plugUpdate(dt);gymUpdate();freshVR(dt);obooUpdate(dt);coffeeUpdate(dt);mineUpdate(dt);monUp('mine',dt);monUp('ship',dt);monUp('hell',dt);if(HLD)kniChunks(dt);rotUpdate(dt);shrineUpdate(dt);vrHud();if(RM.late)RM.late(dt);if(!KILL.on)KILL.k=Math.max(0,KILL.k-dt/1.2);
+  netUpdate(dt);heartUpdate(dt);hpUpdate(dt);veinUpdate(dt);bloodUpdate(dt);blink(dt);const at=R.xr.isPresenting||MOBILE.on?head():MCAM.position;worldUpdate(at);bigUpdate(at);humUpdate(at);exitHum(at);swimUpdate(dt);oxyUpdate(dt);hallsUpdate(dt);stairUpdate(dt);shipUpdate(dt);hellUpdate(dt);bcUpdate(dt);rmUpdate(dt);pnlUpdate(dt);packUpdate(dt);rmQuiet();hatsUpdate();drainStir(dt);deepUpdate(dt);splashUpdate(dt);skyUpdate(dt);monUp('sky',dt);smashUpdate(dt);monUp('office',dt);monUp('garage',dt);monUp('deep',dt);goAll(dt);monUp('candy',dt);sweetAll(dt);gutsUpdate(dt);monUp('gem',dt);shardAll(dt);ptDraw();schoolUpdate(dt);monUp('school',dt);vhsUpdate(dt);trainUpdate(dt);arriveUpdate();monUp('hills',dt);monUp('halls',dt);mimAll(dt);caveUpdate(dt);firsUpdate(at);coldUpdate(dt);pipesUpdate(dt);monUp('cave',dt);snowUpdate(dt);monUp('snow',dt);monUp('psx',dt);psxUpdate(dt);tapeUpdate(dt);grabUpdate(dt);chalkUpdate(dt);penUpdate(dt);appleUpdate(dt);obUpdate(dt);inkUpdate(dt);plugUpdate(dt);gymUpdate();freshVR(dt);obooUpdate(dt);coffeeUpdate(dt);mineUpdate(dt);monUp('mine',dt);monUp('ship',dt);monUp('hell',dt);if(HLD)kniChunks(dt);rotUpdate(dt);shrineUpdate(dt);vrHud();if(RM.late)RM.late(dt);if(!KILL.on)KILL.k=Math.max(0,KILL.k-dt/1.2);
 }
 R.setAnimationLoop(t=>{const real=(t-prev)/1000,dt=Math.min(real,1/24)||0;prev=t;sharpUpdate(real);tick(dt);monHide();deathUpdate(dt);draw();});
 hands.forEach(h=>{h.c.addEventListener('connected',e=>h.src=e.data);h.c.addEventListener('disconnected',()=>h.src=null);});
