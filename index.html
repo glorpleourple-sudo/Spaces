@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Spaces</title>
 <script>/* MULTIPLAYER: Supabase project for GitHub Pages. The publishable key is meant to be public. */window.SPACES_SUPABASE={url:'https://mvwbgzoyyvgrxyssolmu.supabase.co',key:'sb_publishable_cal8JAPh5cw1psN_HKHHSQ_YEPOc7RO'};</script>
-<meta name="spaces-build" content="29969124">
+<meta name="spaces-build" content="29969143">
 <meta name="claude:search" content="Spaces is a VR and phone exploring game where you play an ape dropped into a random endless place. One is a backrooms-style office with white walls, white carpet and humming ceiling lights; others are flooded white tile pools with deep rooms you can swim down into a dark parking garage, a white grid high above the clouds, and endless grass hills. Walk, climb and swing through rooms that never end, pick up what you find, and find a green EXIT door to land in another space.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>
@@ -6482,7 +6482,7 @@ function mobileUpdate(dt){
    Dying, falling or getting carried off works the same way, so the dead all wake up together.
    Each ape sends its body (where it is, how every bone is turned) about 15 times a second;
    everyone else draws a copy of your ape doing the same. Monsters are still each player's own. ===== */
-const BUILD=29969124;
+const BUILD=29969143;
 const NET={room:null,inst:'',next:null,nextName:null,peers:[],apes:new Map(),sent:0,last:'',tag:null};
 // a short code from a string: two 32-bit hashes, written in base 36
 function netHash(s){let a=2166136261,b=5381;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619)>>>0;b=(Math.imul(b,33)+c)>>>0;}return a.toString(36)+b.toString(36);}
@@ -9906,10 +9906,10 @@ const ORES={gold:{c:[1.0,.66,.02],hi:[1.0,.90,.32],rk:[.13,.055,.03],hits:5,v:[2
   void:{c:[.50,.08,1.0],hi:[.86,.52,1.0],rk:[.07,.03,.13],hits:25,v:[40,80,160],n:'VOID CRYSTAL',s:['WHERE DID YOU FIND THIS?','I\'LL TAKE IT. I\'LL TAKE ALL OF THEM.','THAT IS THE BEST THING ANYONE HAS EVER SOLD ME.']},
   ice:{c:[.36,.66,.92],hi:[.90,.97,1.0],rk:[.62,.72,.82],hits:6,v:[3,7,14],n:'FROZEN ICE',s:['IT WON\'T MELT. I\'VE TRIED.','COLD. VERY COLD. I LIKE IT.','LOOK HOW CLEAR THAT IS.']},
   soul:{c:[2.2,.42,.02],hi:[2.6,1.3,.22],rk:[.03,.012,.010],hits:18,v:[20,40,80],n:'SOUL',s:['CAREFUL. IT\'S STILL WARM.','STILL RUNNING IN THE MIDDLE. LOVELY.','NOW THAT IS WORTH BURNING YOUR HANDS FOR.']},
-  choc:{candy:1,c:[.36,.17,.08],hi:[.62,.36,.20],rk:[.20,.09,.04],hits:3,v:[1,2,3],n:'CHOCOLATE',s:['CHOCOLATE. IT\'S A BIT MELTED.','I\'LL EAT IT. I DON\'T HAVE A MOUTH. I\'LL MANAGE.','THAT\'S A LOT OF CHOCOLATE FOR A LITTLE MONEY.']},
-  mint:{candy:1,c:[.95,.10,.18],hi:[1,.97,.95],rk:[1,.93,.92],hits:4,v:[1,2,4],n:'PEPPERMINT',s:['FRESH.','IT\'S STICKY. EVERYTHING YOU BRING ME IS STICKY.','CANDY\'S CHEAP. YOU KNOW THAT.']},
-  rockc:{candy:1,c:[1,.46,.72],hi:[1,.86,.94],rk:[.50,.74,1],hits:5,v:[2,3,5],n:'ROCK CANDY',s:['LOOKS LIKE A DIAMOND. ISN\'T.','PRETTY. IT\'S SUGAR.','A BIG ONE. STILL SUGAR.']},
-  jaw:{candy:1,c:[.45,.75,1],hi:[1,.92,.45],rk:[1,.45,.62],hits:7,v:[2,4,6],n:'JAWBREAKER',s:['IT BROKE MY JAW. JOKE.','LOOK AT ALL THE LAYERS.','WHO MAKES THEM THIS BIG?']}},ORESZ=['SMALL','','BIG'],OREMAP={mine:[.55,[['ruby',.30],['gold',1]]],snow:[.20,[['ice',1]]],gem:[.56,[['void',.09],['diamond',.42],['emerald',.86],['ruby',1]]],hell:[.14,[['soul',1]]],candy:[.62,[['choc',.30],['mint',.58],['rockc',.80],['jaw',1]]]};
+  choc:{candy:1,c:[.36,.17,.08],hi:[.62,.36,.20],rk:[.20,.09,.04],hits:3,v:[7,14,21],n:'CHOCOLATE',s:['CHOCOLATE. IT\'S A BIT MELTED.','I\'LL EAT IT. I DON\'T HAVE A MOUTH. I\'LL MANAGE.','THAT\'S A LOT OF CHOCOLATE FOR A LITTLE MONEY.']},
+  mint:{candy:1,c:[.95,.10,.18],hi:[1,.97,.95],rk:[1,.93,.92],hits:4,v:[7,14,28],n:'PEPPERMINT',s:['FRESH.','IT\'S STICKY. EVERYTHING YOU BRING ME IS STICKY.','CANDY\'S CHEAP. YOU KNOW THAT.']},
+  rockc:{candy:1,c:[1,.46,.72],hi:[1,.86,.94],rk:[.50,.74,1],hits:5,v:[14,21,35],n:'ROCK CANDY',s:['LOOKS LIKE A DIAMOND. ISN\'T.','PRETTY. IT\'S SUGAR.','A BIG ONE. STILL SUGAR.']},
+  jaw:{candy:1,c:[.45,.75,1],hi:[1,.92,.45],rk:[1,.45,.62],hits:7,v:[14,28,42],n:'JAWBREAKER',s:['IT BROKE MY JAW. JOKE.','LOOK AT ALL THE LAYERS.','WHO MAKES THEM THIS BIG?']}},ORESZ=['SMALL','','BIG'],OREMAP={mine:[.55,[['ruby',.30],['gold',1]]],snow:[.20,[['ice',1]]],gem:[.56,[['void',.09],['diamond',.42],['emerald',.86],['ruby',1]]],hell:[.14,[['soul',1]]],candy:[.62,[['choc',.30],['mint',.58],['rockc',.80],['jaw',1]]]};
 for(const k in ORES)ORESZ.forEach((z,i)=>{ITEMS['ore_'+k+i]={t:(z?z+' ':'')+ORES[k].n+(ORES[k].candy?' CHUNK':k==='void'?'':' ORE'),v:ORES[k].v[i],m:['ore'],s:ORES[k].s[i]};});
 // one lump: points thrown round a ball, and the tightest skin that'll go over them. All flat faces. A few of them are just rock
 const oreR=s=>{let h=(s*2654435761)>>>0;return()=>{h=Math.imul(h^h>>>15,2246822519)+0x9E3779B9>>>0;h^=h>>>13;return(h>>>0)/4294967296;};};
